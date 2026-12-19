@@ -162,7 +162,7 @@ export function ContactSection() {
                     href={card.href}
                     target={card.external ? '_blank' : undefined}
                     rel={card.external ? 'noopener noreferrer' : undefined}
-                    download={card.download ? true : undefined}
+                    download={card.download ? 'Nupur-Shah-Resume.pdf' : undefined}
                     data-reveal=""
                   >
                     <span className="ccard__main">

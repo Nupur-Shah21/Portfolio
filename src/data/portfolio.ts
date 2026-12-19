@@ -34,6 +34,7 @@ export interface GalleryItem {
   bg: string;
   rotation: number;
   isHero?: boolean;
+  objectPosition?: string;
 }
 
 export interface ProcessPhase {
@@ -69,7 +70,7 @@ export const HERO_DATA = {
   profile: {
     href: '#about',
     ariaLabel: 'About Nupur',
-    avatarSrc: '/assets/avatar.png',
+    avatarSrc: '/assets/about-portrait.jpg',
     avatarAlt: 'Nupur Shah',
     name: 'Nupur Shah',
     role: 'Product Designer',
@@ -102,7 +103,7 @@ export const ABOUT_DATA = {
   titleLine2After: '& purpose.',
   lede: 'I believe the best digital experiences make complex things feel simple. I love exploring ideas, questioning the obvious, and turning everyday frustrations into thoughtful design.',
   // Add /public/assets/about-portrait.jpg and update this path to swap the About portrait
-  portraitSrc: '/assets/avatar.png',
+  portraitSrc: '/assets/about-portrait.jpg',
   portraitAlt: 'Portrait of Nupur Shah',
   stats: [
     {
@@ -211,45 +212,50 @@ export const GALLERY_DATA = {
   bgSrc: '/assets/img/gallery-bg.png',
   items: [
     {
-      title: 'Botanical Forms',
-      subtitle: 'Organic textures & pigments',
-      src: '/assets/img/botanical-forms.png',
-      alt: 'Botanical Forms illustration',
-      bg: '#fff1f2',
+      title: 'Confident Silhouette',
+      subtitle: 'Minimalist vector portrait',
+      src: '/assets/img/gallery-silhouette.jpg',
+      alt: 'Minimalist vector portrait of a woman in a black blazer',
+      bg: '#557a70',
       rotation: -3.5,
+      objectPosition: 'center 22%',
     },
     {
-      title: 'Nomad Folklore',
-      subtitle: 'High-contrast character study',
-      src: '/assets/img/nomad-folklore.png',
-      alt: 'Nomad Folklore illustration',
-      bg: '#0f172a',
+      title: 'Timeless Bond',
+      subtitle: 'Custom family portrait',
+      src: '/assets/img/gallery-family.jpg',
+      alt: 'Illustrated family portrait of a couple in traditional attire',
+      bg: '#7da695',
       rotation: -1.5,
+      objectPosition: 'center 20%',
     },
     {
-      title: 'Forest Spirits',
-      subtitle: 'Wildlife narrative lighting',
-      src: '/assets/img/forest-spirits.png',
-      alt: 'Forest Spirits illustration',
-      bg: '#fffbeb',
+      title: 'Grace in Indigo',
+      subtitle: 'Traditional drapery & floral study',
+      src: '/assets/img/gallery-saree.jpg',
+      alt: 'Illustration of a woman in an indigo and orange saree with jasmine flowers',
+      bg: '#6bc4bc',
       rotation: 0,
       isHero: true,
+      objectPosition: 'center 25%',
     },
     {
-      title: 'Arcade Reverie',
-      subtitle: 'Retro tactile consoles',
-      src: '/assets/img/arcade-reverie.png',
-      alt: 'Arcade Reverie illustration',
-      bg: '#083344',
+      title: 'Joy in Motion',
+      subtitle: 'Playful couple illustration',
+      src: '/assets/img/gallery-couple.jpg',
+      alt: 'Playful vector illustration of a dancing couple outdoors',
+      bg: '#a6ddf5',
       rotation: 1.5,
+      objectPosition: 'center 32%',
     },
     {
-      title: 'Orbital Horizon',
-      subtitle: 'Atmospheric light simulations',
-      src: '/assets/img/orbital-horizon.png',
-      alt: 'Orbital Horizon illustration',
-      bg: '#020617',
+      title: 'Proud Milestone',
+      subtitle: 'Faceless celebration study',
+      src: '/assets/img/gallery-milestone.jpg',
+      alt: 'Faceless vector illustration of a couple holding a trophy and roses',
+      bg: '#6f8591',
       rotation: 3.5,
+      objectPosition: 'center 22%',
     },
   ] satisfies GalleryItem[],
 };
@@ -330,8 +336,8 @@ export const CONTACT_DATA = {
     },
     {
       label: 'Instagram',
-      value: '@nupurshah',
-      href: 'https://instagram.com/nupurshah',
+      value: '@art._vibes21',
+      href: 'https://www.instagram.com/art._vibes21/',
       icon: 'instagram',
       iconModifier: 'ccard__ico--ig',
       actionIcon: 'send',
@@ -339,8 +345,8 @@ export const CONTACT_DATA = {
     },
     {
       label: 'LinkedIn',
-      value: 'Connect on LinkedIn',
-      href: '#',
+      value: 'in/nupur-shah-6101b9249',
+      href: 'https://www.linkedin.com/in/nupur-shah-6101b9249/',
       icon: 'linkedin',
       actionIcon: 'send',
       external: true,
