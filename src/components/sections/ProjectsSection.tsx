@@ -106,6 +106,7 @@ export function ProjectsSection() {
       gsap.set([name, sub, btn], { autoAlpha: 1 });
       const sName = SplitText.create(name, { type: 'chars', mask: 'chars' });
       const ft = makeTimeline(foot, 'top 92%');
+      drawLines(sec, 'foot', ft, 0);
       ft.from(sName.chars, { yPercent: 110, duration: 0.9, stagger: 0.03, ease: 'power4.out' }, 0)
         .from(sub, { autoAlpha: 0, y: 14, duration: 0.9 }, 0.35)
         .from(btn, { autoAlpha: 0, scale: 0.3, rotate: -90, duration: 1, ease: 'back.out(2.4)' }, 0.4)

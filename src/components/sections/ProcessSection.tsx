@@ -101,6 +101,7 @@ export function ProcessSection() {
 
       const tl = makeTimeline(body, 'top 78%');
       drawLines(sec, 'body', tl, 0);
+      drawLines(sec, 'foot', tl, 0.2);
       tl.fromTo(poster, { autoAlpha: 0, y: 70, scale: 0.9 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1.2 }, 0)
         .fromTo(
           pimg,

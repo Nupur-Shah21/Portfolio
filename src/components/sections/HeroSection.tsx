@@ -7,10 +7,12 @@ import { $$, awaitFonts, canHoverPointer, getGsap, prefersReducedMotion } from '
 
 export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero) return;
+    const dock = dockRef.current;
+    if (!hero || !dock) return;
 
     const root = document.documentElement;
     if (prefersReducedMotion()) {
@@ -33,12 +35,11 @@ export function HeroSection() {
       const script = hero.querySelector<HTMLElement>('[data-in="script"]');
       const chips = $$('[data-in="chip"]', hero);
       const quote = hero.querySelector<HTMLElement>('[data-in="quote"]');
-      const dock = hero.querySelector<HTMLElement>('[data-in="dock"]');
-      const icons = $$('.dock .ico', hero);
+      const icons = $$('.ico', dock);
       const featured = hero.querySelector<HTMLElement>('[data-in="featured"]');
       const titleWrap = hero.querySelector<HTMLElement>('[data-parallax="title"]');
 
-      if (!bg || !nameEl || !profile || !h1 || !script || !quote || !dock || !featured || !titleWrap) {
+      if (!bg || !nameEl || !profile || !h1 || !script || !quote || !featured || !titleWrap) {
         return;
       }
 
@@ -59,34 +60,42 @@ export function HeroSection() {
         if (!canHover) return;
         const setters = icons.map((el) => ({
           el,
-          sx: gsap.quickTo(el, 'scaleX', { duration: 0.35, ease: 'power3.out' }),
-          sy: gsap.quickTo(el, 'scaleY', { duration: 0.35, ease: 'power3.out' }),
-          y: gsap.quickTo(el, 'y', { duration: 0.35, ease: 'power3.out' }),
+          w: gsap.quickTo(el, 'width', { duration: 0.25, ease: 'power3.out' }),
+          h: gsap.quickTo(el, 'height', { duration: 0.25, ease: 'power3.out' }),
         }));
-        gsap.set(icons, { transformOrigin: '50% 100%' });
+
+        const getBase = () => parseFloat(getComputedStyle(dock).getPropertyValue('--ico')) || 56;
+        const getGap = () => parseFloat(getComputedStyle(dock).columnGap || getComputedStyle(dock).gap) || 14;
+        const centerIdx = (icons.length - 1) / 2;
 
         dock.addEventListener(
           'pointermove',
           (e) => {
-            setters.forEach(({ el, sx, sy, y }) => {
-              const r = el.getBoundingClientRect();
-              const d = Math.abs(e.clientX - (r.left + r.width / 2));
-              const k = Math.exp(-Math.pow(d / 70, 2));
-              const scale = 1 + 0.5 * k;
-              sx(scale);
-              sy(scale);
-              y(-14 * k);
+            const base = getBase();
+            const gap = getGap();
+            const dockRect = dock.getBoundingClientRect();
+            const relX = e.clientX - (dockRect.left + dockRect.width / 2);
+
+            setters.forEach(({ w, h }, i) => {
+              const restCenter = (i - centerIdx) * (base + gap);
+              const d = Math.abs(relX - restCenter);
+              const k = Math.exp(-Math.pow(d / (base * 1.25), 2));
+              const size = base + 26 * k;
+              w(size);
+              h(size);
             });
           },
           { signal: ac.signal }
         );
         dock.addEventListener(
           'pointerleave',
-          () => setters.forEach(({ sx, sy, y }) => {
-            sx(1);
-            sy(1);
-            y(0);
-          }),
+          () => {
+            const base = getBase();
+            setters.forEach(({ w, h }) => {
+              w(base);
+              h(base);
+            });
+          },
           { signal: ac.signal }
         );
       };
@@ -143,11 +152,45 @@ export function HeroSection() {
         });
       };
 
+      const setupScrollFX = () => {
+        const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
+        gsap.fromTo(bg, { yPercent: 0 }, { yPercent: 14, ease: 'none', immediateRender: false, scrollTrigger: st });
+        gsap.fromTo(
+          titleWrap,
+          { yPercent: 0, opacity: 1 },
+          { yPercent: -22, opacity: 0.15, ease: 'none', immediateRender: false, scrollTrigger: st }
+        );
+        gsap.fromTo(
+          [profile, nameEl],
+          { yPercent: 0, opacity: 1 },
+          {
+            yPercent: -60,
+            opacity: 0,
+            ease: 'none',
+            immediateRender: false,
+            scrollTrigger: { ...st, end: '45% top' },
+          }
+        );
+        gsap.fromTo(
+          [quote, featured],
+          { yPercent: 0, opacity: 1 },
+          {
+            yPercent: 45,
+            opacity: 0,
+            ease: 'none',
+            immediateRender: false,
+            scrollTrigger: { ...st, end: '55% top' },
+          }
+        );
+      };
+
       const afterIntro = () => {
         floatChips();
         dockMagnify();
         mouseParallax();
         hoverLift();
+        setupScrollFX();
+        ScrollTrigger.refresh();
       };
 
       const split = SplitText.create(h1, {
@@ -162,8 +205,12 @@ export function HeroSection() {
         defaults: { ease: 'power3.out' },
         onComplete: () => {
           split.revert();
-          gsap.set([h1, script], { clearProps: 'clipPath,transform,opacity,visibility' });
+          gsap.set([h1, script, profile, nameEl, quote, featured], {
+            clearProps: 'clipPath,transform,opacity,visibility',
+          });
+          gsap.set(icons, { clearProps: 'transform,opacity' });
           $$('[data-in]', hero).forEach((e) => e.removeAttribute('data-in'));
+          dock.removeAttribute('data-in');
           ctx.add(afterIntro);
         },
       });
@@ -221,24 +268,8 @@ export function HeroSection() {
           '<0.25'
         );
 
-      // Scroll parallax out + dock active indicator
-      const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
-      gsap.to(bg, { yPercent: 14, ease: 'none', scrollTrigger: st });
-      gsap.to(titleWrap, { yPercent: -22, opacity: 0.15, ease: 'none', scrollTrigger: st });
-      gsap.to([profile, nameEl], {
-        yPercent: -60,
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: { ...st, end: '45% top' },
-      });
-      gsap.to([quote, featured], {
-        opacity: 0,
-        y: 40,
-        ease: 'none',
-        scrollTrigger: { ...st, end: '55% top' },
-      });
-
-      const dockLinks = $$('.dock a', hero);
+      // Dock active indicator + contrast theme when scrolled past hero
+      const dockLinks = $$('a', dock);
       dockLinks.forEach((a) => {
         const href = a.getAttribute('href');
         const target = href ? document.querySelector(href) : null;
@@ -252,6 +283,19 @@ export function HeroSection() {
             dockLinks.forEach((x) => x.classList.toggle('is-active', x === a));
           },
         });
+      });
+
+      const syncDockTheme = () => {
+        const pastHero = hero.getBoundingClientRect().bottom <= window.innerHeight * 0.9;
+        dock.classList.toggle('dock--light', pastHero);
+      };
+      syncDockTheme();
+      ScrollTrigger.create({
+        trigger: hero,
+        start: 'top top',
+        end: 'bottom 90%',
+        onLeave: () => dock.classList.add('dock--light'),
+        onEnterBack: () => dock.classList.remove('dock--light'),
       });
     };
 
@@ -270,57 +314,69 @@ export function HeroSection() {
   }, []);
 
   return (
-    <header className="hero" id="home" ref={heroRef}>
-      <div className="hero__bg" data-parallax="bg" aria-hidden="true" />
-      <div className="hero__top">
-        <a
-          className="glass profile"
-          href={HERO_DATA.profile.href}
-          aria-label={HERO_DATA.profile.ariaLabel}
-          data-in="profile"
-        >
-          <img
-            src={HERO_DATA.profile.avatarSrc}
-            alt={HERO_DATA.profile.avatarAlt}
-            width={88}
-            height={94}
-          />
-          <div>
-            <div className="profile__row">
-              <b>{HERO_DATA.profile.name}</b>
-              <span>{HERO_DATA.profile.role}</span>
+    <>
+      <header className="hero" id="home" ref={heroRef}>
+        <div className="hero__bg" data-parallax="bg" aria-hidden="true" />
+        <div className="hero__top">
+          <a
+            className="glass profile"
+            href={HERO_DATA.profile.href}
+            aria-label={HERO_DATA.profile.ariaLabel}
+            data-in="profile"
+          >
+            <img
+              src={HERO_DATA.profile.avatarSrc}
+              alt={HERO_DATA.profile.avatarAlt}
+              width={88}
+              height={94}
+            />
+            <div>
+              <div className="profile__row">
+                <b>{HERO_DATA.profile.name}</b>
+                <span>{HERO_DATA.profile.role}</span>
+              </div>
+              <p>{HERO_DATA.profile.bio}</p>
             </div>
-            <p>{HERO_DATA.profile.bio}</p>
+          </a>
+          <div className="hero__name" data-in="name">
+            {HERO_DATA.name}
           </div>
-        </a>
-        <div className="hero__name" data-in="name">
-          {HERO_DATA.name}
         </div>
-      </div>
 
-      <div className="hero__center">
-        <div className="hero__title" data-parallax="title">
-          <h1 data-in="title">{HERO_DATA.headline}</h1>
-          <span className="script" data-in="script">
-            {HERO_DATA.scriptLine}
-          </span>
-          {HERO_DATA.chips.map((chip) => (
-            <div className={chip.className} data-in="chip" data-depth={chip.depth} key={chip.label}>
-              <span className="chip__dot">✦</span>
-              {chip.label}
+        <div className="hero__center">
+          <div className="hero__title" data-parallax="title">
+            <h1 data-in="title">{HERO_DATA.headline}</h1>
+            <span className="script" data-in="script">
+              {HERO_DATA.scriptLine}
+            </span>
+            {HERO_DATA.chips.map((chip) => (
+              <div className={chip.className} data-in="chip" data-depth={chip.depth} key={chip.label}>
+                <span className="chip__dot">✦</span>
+                {chip.label}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="hero__bottom">
+          <div className="quote" data-in="quote">
+            {HERO_DATA.quote.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+
+          <a className="glass featured" href={HERO_DATA.featured.href} data-in="featured">
+            <div className="thumb" />
+            <div>
+              <b>{HERO_DATA.featured.title}</b>
+              <span>{HERO_DATA.featured.subtitle}</span>
             </div>
-          ))}
+          </a>
         </div>
-      </div>
+      </header>
 
-      <div className="hero__bottom">
-        <div className="quote" data-in="quote">
-          {HERO_DATA.quote.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-
-        <nav className="dock" aria-label="Quick navigation" data-in="dock">
+      <div className="dock-wrap">
+        <nav className="dock" aria-label="Quick navigation" data-in="dock" ref={dockRef}>
           {HERO_DATA.dock.map((item) => (
             <a
               key={item.href}
@@ -334,15 +390,7 @@ export function HeroSection() {
             </a>
           ))}
         </nav>
-
-        <a className="glass featured" href={HERO_DATA.featured.href} data-in="featured">
-          <div className="thumb" />
-          <div>
-            <b>{HERO_DATA.featured.title}</b>
-            <span>{HERO_DATA.featured.subtitle}</span>
-          </div>
-        </a>
       </div>
-    </header>
+    </>
   );
 }

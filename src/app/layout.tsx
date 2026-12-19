@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import { Italianno, Mrs_Saint_Delafield, Plus_Jakarta_Sans } from 'next/font/google';
 import { SITE_META } from '@/data/portfolio';
 import './globals.css';
@@ -8,6 +9,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '700', '800'],
   variable: '--next-font-sans',
+  display: 'swap',
+});
+
+const miama = localFont({
+  src: './fonts/Miama-Regular.ttf',
+  weight: '400',
+  style: 'normal',
+  variable: '--next-font-miama',
   display: 'swap',
 });
 
@@ -39,7 +48,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${mrsSaintDelafield.variable} ${italianno.variable}`}
+      className={`${plusJakartaSans.variable} ${miama.variable} ${mrsSaintDelafield.variable} ${italianno.variable}`}
     >
       <head>
         <script
