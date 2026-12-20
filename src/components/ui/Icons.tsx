@@ -70,7 +70,11 @@ export function ContactIcon({ type }: { type: 'mail' | 'instagram' | 'linkedin' 
   }
 }
 
-export function ActionIcon({ type }: { type: 'arrow' | 'send' | 'download' }) {
+export function ActionIcon({
+  type,
+}: {
+  type: 'arrow' | 'send' | 'download' | 'chevron-left' | 'chevron-right' | 'close';
+}) {
   switch (type) {
     case 'arrow':
       return (
@@ -92,6 +96,25 @@ export function ActionIcon({ type }: { type: 'arrow' | 'send' | 'download' }) {
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
           <path d="m7 10 5 5 5-5" />
           <path d="M12 15V3" />
+        </svg>
+      );
+    case 'chevron-left':
+      return (
+        <svg viewBox="0 0 24 24">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      );
+    case 'chevron-right':
+      return (
+        <svg viewBox="0 0 24 24">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      );
+    case 'close':
+      return (
+        <svg viewBox="0 0 24 24">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
         </svg>
       );
   }

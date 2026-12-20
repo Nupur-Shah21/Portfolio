@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { Italianno, Mrs_Saint_Delafield, Plus_Jakarta_Sans } from 'next/font/google';
+import { Gochi_Hand, Italianno, Mrs_Saint_Delafield, Plus_Jakarta_Sans } from 'next/font/google';
 import { SITE_META } from '@/data/portfolio';
 import './globals.css';
 import './sections.css';
@@ -34,6 +34,13 @@ const italianno = Italianno({
   display: 'swap',
 });
 
+const gochiHand = Gochi_Hand({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--next-font-hand',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: SITE_META.title,
   description: SITE_META.description,
@@ -48,7 +55,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${miama.variable} ${mrsSaintDelafield.variable} ${italianno.variable}`}
+      className={`${plusJakartaSans.variable} ${miama.variable} ${mrsSaintDelafield.variable} ${italianno.variable} ${gochiHand.variable}`}
     >
       <head>
         <script
