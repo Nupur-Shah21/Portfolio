@@ -138,6 +138,21 @@ export function HeroSection() {
 
       const hoverLift = () => {
         if (!canHover) return;
+        const nameDotHover = nameEl.querySelector<HTMLElement>('[data-dot="true"]');
+        if (nameDotHover) {
+          nameEl.addEventListener(
+            'mouseenter',
+            () => {
+              gsap.killTweensOf(nameDotHover);
+              gsap
+                .timeline()
+                .to(nameDotHover, { y: -12, scaleX: 0.88, scaleY: 1.18, duration: 0.16, ease: 'power2.out' })
+                .to(nameDotHover, { y: 0, scaleX: 1.26, scaleY: 0.74, duration: 0.14, ease: 'power2.in' })
+                .to(nameDotHover, { scaleX: 1, scaleY: 1, duration: 0.34, ease: 'elastic.out(1.2, 0.45)' });
+            },
+            { signal: ac.signal }
+          );
+        }
         [profile, featured].forEach((card) => {
           card.addEventListener(
             'mouseenter',
@@ -199,7 +214,122 @@ export function HeroSection() {
         mask: 'lines',
       });
 
-      gsap.set([h1, script, quote], { autoAlpha: 1 });
+      const nameSegs = $$('[data-seg="true"]', nameEl);
+      const nameDot = nameEl.querySelector<HTMLElement>('[data-dot="true"]');
+      const nameTrack = nameEl.querySelector<HTMLElement>('.hero__name-track');
+      gsap.set([h1, script, quote, nameEl], { autoAlpha: 1 });
+
+      // Exact BestPortfolio.in ballistic dot-bounce wordmark physics (linear X + smooth parabolic Y + spring settle)
+      let nameLoopActive = true;
+      let nameLoopTimer: number | null = null;
+      let nameVisible = true;
+      const nameIO =
+        typeof IntersectionObserver !== 'undefined'
+          ? new IntersectionObserver(([entry]) => {
+              nameVisible = entry.isIntersecting;
+            })
+          : null;
+      if (nameIO) nameIO.observe(nameEl);
+
+      const playNameBounce = () => {
+        if (!nameLoopActive || !nameDot || !nameTrack || nameSegs.length === 0) return;
+
+        // Lock width once so looping never shifts surrounding layout
+        if (!nameTrack.style.width) {
+          nameTrack.style.width = `${Math.ceil(nameTrack.offsetWidth)}px`;
+        }
+
+        const fs = parseFloat(getComputedStyle(nameTrack).fontSize) || 18;
+        const dotLeft = nameDot.offsetLeft;
+        // Exact landing spots: trailing right edge of each segment; final segment lands at 0
+        const targets = nameSegs.map((seg) => seg.offsetLeft + seg.offsetWidth - dotLeft + 0.04 * fs);
+        targets[targets.length - 1] = 0;
+
+        const arcBase = 1.05 * fs;
+        const startX = -dotLeft - 0.9 * fs;
+
+        gsap.killTweensOf([...nameSegs, nameDot]);
+        gsap.set(nameSegs, { opacity: 0, y: 0.25 * fs });
+        gsap.set(nameDot, { x: startX, y: 0, opacity: 1, scaleX: 1, scaleY: 1 });
+
+        const sub = gsap.timeline({
+          onComplete: () => {
+            if (!nameLoopActive) return;
+            nameLoopTimer = window.setTimeout(() => {
+              if (!nameLoopActive) return;
+              if (document.hidden || !nameVisible) {
+                nameLoopTimer = window.setTimeout(playNameBounce, 1200);
+                return;
+              }
+              // Smooth fade-out then replay just like BestPortfolio's wordmark
+              gsap.to(nameSegs, {
+                opacity: 0,
+                y: -6,
+                duration: 0.22,
+                ease: 'power2.in',
+                onComplete: () => {
+                  if (nameLoopActive) playNameBounce();
+                },
+              });
+            }, 3000);
+          },
+        });
+
+        let prevX = startX;
+        let t = 0;
+
+        targets.forEach((tx, idx) => {
+          const seg = nameSegs[idx];
+          const dur = idx === 0 ? 0.42 : 0.36;
+          const peak = -arcBase * (idx === 0 ? 1.15 : 0.85);
+
+          // Linear horizontal travel gives silky constant parabolic velocity
+          sub.to(nameDot, { x: tx, duration: dur, ease: 'none' }, t);
+
+          // Simultaneous smooth vertical arc + squash/stretch (0 -> peak at 48% -> ground at 100%)
+          sub.to(
+            nameDot,
+            {
+              keyframes: [
+                { y: peak, scaleY: 1.12, scaleX: 0.9, duration: dur * 0.48, ease: 'sine.out' },
+                { y: 0, scaleY: 0.78, scaleX: 1.22, duration: dur * 0.52, ease: 'sine.in' },
+              ],
+            },
+            t
+          );
+
+          const landT = t + dur;
+
+          // Snappy spring recovery on impact + smooth syllable rise underneath
+          sub.to(
+            nameDot,
+            { scaleY: 1, scaleX: 1, duration: 0.34, ease: 'elastic.out(1.25, 0.42)' },
+            landT
+          );
+          sub.to(
+            seg,
+            { opacity: 1, y: 0, duration: 0.32, ease: 'power4.out' },
+            landT
+          );
+
+          prevX = tx;
+          t = landT;
+        });
+
+        // Final tiny settle hop at rest (matches BestPortfolio's ending bounce!)
+        sub.to(
+          nameDot,
+          {
+            keyframes: [
+              { y: -0.22 * arcBase, duration: 0.14, ease: 'power2.out' },
+              { y: 0, duration: 0.14, ease: 'power2.in' },
+            ],
+          },
+          t + 0.04
+        );
+        // Suppress unused lint warning cleanly
+        void prevX;
+      };
 
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out' },
@@ -216,12 +346,7 @@ export function HeroSection() {
       });
 
       tl.fromTo(bg, { scale: 1.22 }, { scale: 1, duration: 2.4, ease: 'expo.out' }, 0)
-        .fromTo(
-          nameEl,
-          { autoAlpha: 0, y: -24, letterSpacing: '0.6em' },
-          { autoAlpha: 1, y: 0, letterSpacing: '0.22em', duration: 1.4 },
-          0.25
-        )
+        .call(playNameBounce, [], 0.24)
         .fromTo(
           profile,
           { autoAlpha: 0, y: -48, scale: 0.94 },
@@ -297,6 +422,12 @@ export function HeroSection() {
         onLeave: () => dock.classList.add('dock--light'),
         onEnterBack: () => dock.classList.remove('dock--light'),
       });
+
+      ac.signal.addEventListener('abort', () => {
+        nameLoopActive = false;
+        if (nameLoopTimer) window.clearTimeout(nameLoopTimer);
+        nameIO?.disconnect();
+      });
     };
 
     awaitFonts().then(() => {
@@ -339,7 +470,13 @@ export function HeroSection() {
             </div>
           </a>
           <div className="hero__name" data-in="name">
-            {HERO_DATA.name}
+            <span className="sr-only">{HERO_DATA.name}</span>
+            <span className="hero__name-track" aria-hidden="true">
+              <span className="hero__name-seg" data-seg="true">Nu</span>
+              <span className="hero__name-seg" data-seg="true">pur</span>
+              <span className="hero__name-seg" data-seg="true">{' '}Shah</span>
+              <span className="hero__name-dot" data-dot="true" />
+            </span>
           </div>
         </div>
 

@@ -188,7 +188,7 @@ export function ContactSection() {
           <i className="vl vl--a" data-draw="y" data-g="foot" aria-hidden="true" />
           <i className="vl vl--d" data-draw="y" data-g="foot" aria-hidden="true" />
           <p className="cx__foot" data-reveal="">
-            {SITE_META.copyright}
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {SITE_META.author} · Designed with curiosity &amp; intention.
           </p>
         </div>
       </div>
