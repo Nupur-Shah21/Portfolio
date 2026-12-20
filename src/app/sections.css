@@ -148,9 +148,9 @@
 .desk-intro-copy{
   position:absolute;
   left:50%;
-  top:11%;
+  top:clamp(54px,11%,96px);
   transform:translateX(-50%) translateY(18px);
-  z-index:18;
+  z-index:24;
   text-align:center;
   width:min(760px,92%);
   pointer-events:none;
@@ -160,6 +160,7 @@
 .desk-stage.is-intro.is-ready .desk-intro-copy{
   opacity:1;
   transform:translateX(-50%) translateY(0);
+  transition-delay:.12s;
 }
 .desk-stage.is-browsing .desk-intro-copy{
   opacity:0;
@@ -175,6 +176,8 @@
   text-shadow:0 4px 20px rgba(59,7,100,.28);
 }
 .desk-name-sticker{
+  position:relative;
+  top:-4px;
   display:inline-block;
   padding:2px 16px 6px;
   margin:0 4px;
@@ -186,8 +189,23 @@
   font-size:1.05em;
   line-height:1;
   letter-spacing:-.02em;
-  transform:rotate(-5deg) translateY(-4px);
   box-shadow:0 0 0 4px #fff,4px 5px 0 #0f172a;
+  pointer-events:auto;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:grab;
+  will-change:transform;
+  transform:rotate(-5deg) translateZ(0);
+  transition:box-shadow .22s ease;
+}
+.desk-name-sticker:hover{
+  box-shadow:0 0 0 4px #fff,6px 8px 0 #0f172a;
+}
+.desk-name-sticker.is-held{
+  cursor:grabbing;
+  z-index:5;
+  box-shadow:0 0 0 4px #fff,9px 12px 0 rgba(15,23,42,.24);
 }
 
 /* Center Nupur mascot transitions smoothly from center (intro) -> left-center (browse) */
@@ -205,7 +223,10 @@
     transform .72s cubic-bezier(.22,1.1,.36,1),
     opacity .5s ease;
 }
-.desk-stage.is-ready .desk-mascot{opacity:1}
+.desk-stage.is-ready .desk-mascot{
+  opacity:1;
+  transition-delay:0s,0s,0s,.26s;
+}
 /* Once browsing starts, Nupur STAYS dead center at the exact same spot
    whether dragging/spinning the 360° ring OR viewing the open active card! */
 .desk-stage.is-browsing .desk-mascot{
@@ -235,6 +256,27 @@
 .desk-cursor.is-visible{opacity:1}
 .desk-cursor.is-poke,.desk-cursor.is-pointer{margin-left:-14px;margin-top:-6px}
 .desk-cursor.is-hand,.desk-cursor.is-grabbing{margin-left:-17px;margin-top:-17px}
+.desk-cursor__tag{
+  position:absolute;
+  left:26px;
+  top:20px;
+  padding:5px 12px 6px;
+  border-radius:4px;
+  background:#fffdf7;
+  border:2.5px solid #0f172a;
+  box-shadow:3px 3px 0 #0f172a;
+  font-family:var(--font-hand);
+  font-size:18px;
+  line-height:1;
+  color:#0f172a;
+  white-space:nowrap;
+  transform:rotate(-4deg);
+  pointer-events:none;
+  animation:csRise .18s cubic-bezier(.22,1.5,.36,1);
+}
+@media (hover:hover) and (pointer:fine){
+  .cf__check{display:none !important}
+}
 @media (hover:none){
   .desk-cursor{display:none !important}
 }
@@ -454,26 +496,32 @@
 /* curved arrow + "poke head?" label */
 .poke-hint{
   position:absolute;
-  left:calc(100% + 10px);
-  top:36%;
+  left:calc(100% + 12px);
+  top:33%;
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:10px;
   white-space:nowrap;
   pointer-events:none;
   opacity:0;
   transform:translateY(8px);
   transition:opacity .45s ease .15s,transform .45s ease .15s;
 }
-.desk-stage.is-intro.is-ready .poke-hint{opacity:1;transform:translateY(0)}
+.desk-stage.is-intro.is-ready .poke-hint{opacity:1;transform:translateY(0);transition-delay:.52s}
 .desk-stage.is-browsing .poke-hint{opacity:0;transform:translateX(14px);pointer-events:none;transition-delay:0s}
-.poke-hint svg{width:52px;height:28px;flex:none}
+.poke-hint svg{
+  width:78px;
+  height:40px;
+  flex:none;
+  filter:drop-shadow(0 3px 6px rgba(59,7,100,.32));
+}
 .poke-hint span{
   font-family:var(--font-hand);
-  font-size:clamp(22px,1.8vw,28px);
+  font-size:clamp(30px,2.45vw,38px);
+  line-height:1;
   color:#ffffff;
-  text-shadow:0 3px 10px rgba(59,7,100,.45);
-  transform:rotate(-8deg);
+  text-shadow:0 4px 12px rgba(59,7,100,.48);
+  transform:rotate(-7deg) translateY(-4px);
 }
 
 /* NO z-index, transform-style, or will-change here so child .cf zIndex competes directly
@@ -858,36 +906,6 @@
 .pf-dot{width:8px;height:8px;border-radius:9999px;border:0;padding:0;background:#cbd5e1;cursor:pointer;transition:width .35s cubic-bezier(.22,1.25,.36,1),background .3s ease}
 .pf-dot.is-active{width:24px;background:var(--dot-c,var(--accent))}
 
-/* vertical "break it again ↻" replay pill */
-.pz-replay{
-  position:absolute;
-  right:18px;
-  top:50%;
-  transform:translateY(-50%);
-  z-index:46;
-  border:0;
-  background:#0f172a;
-  color:#fff;
-  padding:16px 10px;
-  border-radius:9999px;
-  cursor:pointer;
-  box-shadow:0 12px 24px -8px rgba(15,23,42,.45);
-  opacity:0;
-  pointer-events:none;
-  transition:opacity .4s ease,transform .25s ease,background .25s ease;
-}
-.desk-stage.is-ready .pz-replay{opacity:1;pointer-events:auto}
-.pz-replay:hover{background:#3b0764;transform:translateY(-50%) scale(1.04)}
-.pz-replay span{
-  display:block;
-  writing-mode:vertical-rl;
-  transform:rotate(180deg);
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.14em;
-  text-transform:uppercase;
-}
-
 /* responsive desk adjustments */
 @media (max-width:1100px){
   .desk-stage.is-browsing .desk-mascot{left:50%;top:38%;transform:translate(-50%,-50%) scale(.82)}
@@ -901,16 +919,26 @@
   .poke-hint{left:50%;top:calc(100% + 6px);transform:translateX(-50%) translateY(6px)}
   .desk-stage.is-intro.is-ready .poke-hint{transform:translateX(-50%) translateY(0)}
   .poke-hint svg{display:none}
-  .desk-stage.is-browsing .desk-mascot{left:50%;top:20%;transform:translate(-50%,-50%) scale(.78)}
-  .mascot3d{width:236px;height:236px}
-  .cf{--cw:192px;--ch:136px;top:46%}
-  .comic-shot{width:192px}
-  .cf__burst--tl{left:-22px;top:-192px;width:32px;height:32px}
-  .cf__burst--tr{right:-22px;top:-186px;width:32px;height:32px}
-  .note-bubble{left:50%;right:auto;top:auto;bottom:164px;transform:translateX(-50%) rotate(-1.5deg) scale(.86);width:calc(100% - 32px);max-width:340px}
-  .desk-stage.is-browsing:not(.is-spinning) .note-bubble{transform:translateX(-50%) rotate(-1.5deg) scale(1)}
-  .desk-nav{bottom:108px}
-  .pz-replay{display:none}
+  .desk-stage.is-browsing .desk-mascot{left:50%;top:17%;transform:translate(-50%,-50%) scale(.66)}
+  .mascot3d{width:210px;height:210px}
+  .cf{--cw:156px;--ch:110px;top:44%}
+  .cf__tab{width:62px;height:22px;top:-17px}
+  .cf__pocket{padding:10px 12px 12px}
+  .cf__year{font-size:11px;padding:2px 7px}
+  .cf__sticker{width:38px;height:38px;right:10px;top:12px;border-radius:12px;font-size:18px}
+  .cf__title{font-size:15px;line-height:1.12;max-width:74%}
+  .comic-shot{width:152px;bottom:68%}
+  .desk-stage.is-browsing:not(.is-spinning) .cf.is-active .comic-shot{transform:translate(-50%,8%) scale(.96) rotate(-1.5deg)}
+  .cf__burst--tl{left:-20px;top:-142px;width:28px;height:28px}
+  .cf__burst--tr{right:-20px;top:-138px;width:28px;height:28px}
+  .cf__check{font-size:14px;padding:5px 10px 6px;right:-10px;bottom:14px}
+  .note-bubble{left:50%;right:auto;top:auto;bottom:108px;padding:16px 14px 10px;transform:translateX(-50%) rotate(-1.2deg) scale(.86);width:calc(100% - 32px);max-width:316px}
+  .desk-stage.is-browsing:not(.is-spinning) .note-bubble{transform:translateX(-50%) rotate(-1.2deg) scale(1)}
+  .note-bubble__name{font-size:14px;padding:3px 10px 4px;top:-13px}
+  .note-bubble__text{font-size:14px;line-height:1.25;margin-bottom:6px}
+  .note-bubble__cta{font-size:15px}
+  .note-bubble__meta{font-size:12px}
+  .desk-nav{bottom:84px}
 }
 
 /* ───────── Case Study Sheet Drawer ───────── */
@@ -1177,6 +1205,14 @@
 @media (max-width:700px){
   .cx__grid{grid-template-columns:1fr}
 }
+@media (max-width:640px){
+  .sx{--gutter:16px}
+  .proj-topbar{padding-inline:16px}
+  .sx__head-l,.sx__head-r,.tx__body,.cx__head,.cx__body{padding-inline:16px}
+  .gx__row{padding-inline:16px}
+  .csheet{padding-inline:0}
+  .csheet__bar,.csheet__scroll{padding-inline:16px}
+}
 @media (max-width:600px){
   .tx__body{grid-template-columns:1fr}
   .csheet{padding:0;align-items:stretch}
@@ -1185,7 +1221,16 @@
   .csheet__media{grid-template-columns:1fr}
   .sx .badge{white-space:normal}
   .ccard__label{font-size:12px}
-  .gx__row{--pw:210px}
+  .gx__stage{padding-block:24px 36px}
+  .gx__row{--pw:162px;gap:14px}
+  .pol__clip{width:16px;height:26px;margin-bottom:-10px}
+  .pol__clip::after{width:6px;height:6px}
+  .pol__body{padding:9px 9px 14px;gap:10px;border-radius:13px}
+  .pol--hero .pol__body{padding:11px 11px 16px}
+  .pol__img{border-radius:9px}
+  .pol__meta{padding-inline:4px}
+  .pol__meta h3{font-size:12.5px;line-height:16px}
+  .pol__meta p{font-size:10px;line-height:14px}
 }
 @media (prefers-reduced-motion:reduce){
   .gx__stage{scroll-behavior:auto}
@@ -1196,7 +1241,18 @@
 .cx__head .badge{align-self:center}
 
 @media (max-width:600px){
-  .gbtn{width:48px;height:48px;border-radius:14px}
-  .ccard__main{gap:14px}
-  .ccard__val{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+  .cx__body{gap:24px;padding-top:28px;padding-bottom:64px}
+  .cx__lede{font-size:13.5px;line-height:1.5}
+  .cx__grid{gap:12px}
+  .ccard{padding:11px 12px;gap:10px;border-radius:14px}
+  .ccard__main{gap:11px}
+  .ccard__ico{width:38px;height:38px;border-radius:11px}
+  .ccard__ico svg{width:17px;height:17px}
+  .ccard__ico--cv svg{width:19px;height:19px}
+  .ccard__txt{gap:2px}
+  .ccard__label{font-size:10px;letter-spacing:.06em}
+  .ccard__val{font-size:13px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gbtn{width:38px;height:38px;border-radius:11px}
+  .gbtn svg{width:18px;height:18px}
+  .cx__foot{padding:28px 16px calc(108px + env(safe-area-inset-bottom));font-size:13px;line-height:20px}
 }

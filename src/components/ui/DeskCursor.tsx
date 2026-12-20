@@ -9,16 +9,17 @@ interface DeskCursorProps {
   scopeRef: React.RefObject<HTMLElement | null>;
   mode: DeskCursorMode;
   visible: boolean;
+  label?: string | null;
 }
 
 /**
  * Custom chunky cartoon cursor matching shubhangrajput.com:
  * - Default: crisp white-outlined black arrow
- * - Hover head: cartoon gloved pointing finger
+ * - Hover head / active open card: cartoon gloved pointing finger (+ floating tape label!)
  * - Hover folder: open grabbing hand
  * - Dragging: closed grabbing fist
  */
-export function DeskCursor({ scopeRef, mode, visible }: DeskCursorProps) {
+export function DeskCursor({ scopeRef, mode, visible, label }: DeskCursorProps) {
   const elRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -91,6 +92,7 @@ export function DeskCursor({ scopeRef, mode, visible }: DeskCursorProps) {
           />
         </svg>
       )}
+      {label && <span className="desk-cursor__tag">{label}</span>}
     </div>
   );
 }

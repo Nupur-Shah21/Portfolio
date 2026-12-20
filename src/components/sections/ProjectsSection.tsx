@@ -53,6 +53,7 @@ export function ProjectsSection() {
   const stageRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const nameStickerRef = useRef<HTMLSpanElement>(null);
   const puzzleRef = useRef<PuzzleBackgroundHandle>(null);
   const headRef = useRef<NupurMascotHandle>(null);
 
@@ -78,6 +79,7 @@ export function ProjectsSection() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [mood, setMood] = useState<'idle' | 'happy' | 'wow' | 'squint'>('idle');
   const [cursorMode, setCursorMode] = useState<DeskCursorMode>('arrow');
+  const [cursorLabel, setCursorLabel] = useState<string | null>(null);
   const [cursorVisible, setCursorVisible] = useState(false);
   const [openProjectId, setOpenProjectId] = useState<string | null>(null);
 
@@ -117,13 +119,13 @@ export function ProjectsSection() {
       const isMobile = stageW <= 760;
 
       if (isMobile) {
-        const rx = stageW * 0.42;
-        const ry = 132;
+        const rx = stageW * 0.44;
+        const ry = 88;
         const x = Math.sin(theta) * rx;
         const y = Math.cos(theta) * ry + 18;
-        const z = Math.cos(theta) * 120 - 20;
+        const z = Math.cos(theta) * 100 - 20;
         const rotY = -Math.sin(theta) * 52;
-        const scale = 0.56 + ((Math.cos(theta) + 1) / 2) * 0.36;
+        const scale = 0.52 + ((Math.cos(theta) + 1) / 2) * 0.42;
         const zIndex = Math.cos(theta) < -0.15 ? 10 : Math.cos(theta) > 0.65 ? 34 : 24;
         el.style.transform = `perspective(950px) translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
         el.style.zIndex = String(zIndex);
@@ -333,9 +335,9 @@ export function ProjectsSection() {
           const delta = shortestDelta(i, posRef.current, COUNT);
           const theta = delta * ((Math.PI * 2) / COUNT);
           const isMobile = w <= 760;
-          const rx = isMobile ? w * 0.42 : Math.min(w * 0.27, 360);
-          const ry = isMobile ? 132 : 158;
-          const depth = isMobile ? 120 : 175;
+          const rx = isMobile ? w * 0.44 : Math.min(w * 0.27, 360);
+          const ry = isMobile ? 88 : 158;
+          const depth = isMobile ? 100 : 175;
 
           const tx = Math.sin(theta) * rx;
           const ty = Math.cos(theta) * ry + (isMobile ? 18 : 0);
@@ -343,7 +345,7 @@ export function ProjectsSection() {
           const rotY = -Math.sin(theta) * (isMobile ? 52 : 54);
           const rotZ = Math.sin(theta) * -5;
           const tScale = isMobile
-            ? 0.56 + ((Math.cos(theta) + 1) / 2) * 0.36
+            ? 0.52 + ((Math.cos(theta) + 1) / 2) * 0.42
             : 0.68 + ((Math.cos(theta) + 1) / 2) * 0.32;
           const targetOp = isMobile ? 1 : 0.9 + ((Math.cos(theta) + 1) / 2) * 0.1;
 
@@ -382,31 +384,6 @@ export function ProjectsSection() {
       }, 680);
     }, 1350);
   }, [animateMix, computeFolderTransform, flashMood, popBubble]);
-
-  // "break it again ↻" replay button
-  const replayPuzzle = useCallback(() => {
-    const { gsap } = getGsap();
-    const proxy = { p: puzzleProgressRef.current };
-    gsap.timeline()
-      .to(proxy, {
-        p: 0.1,
-        duration: 0.65,
-        ease: 'power2.in',
-        onUpdate: () => {
-          puzzleProgressRef.current = proxy.p;
-          puzzleRef.current?.setProgress(proxy.p);
-        },
-      })
-      .to(proxy, {
-        p: 1,
-        duration: 1.45,
-        ease: 'power2.out',
-        onUpdate: () => {
-          puzzleProgressRef.current = proxy.p;
-          puzzleRef.current?.setProgress(proxy.p);
-        },
-      });
-  }, []);
 
   const goToIndex = useCallback(
     (targetIdx: number) => {
@@ -705,6 +682,76 @@ export function ProjectsSection() {
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 
+    // Draggable [NUPUR] sticker pill with silky quickTo damping & smooth elastic snap-back!
+    const sticker = nameStickerRef.current;
+    let stickerDrag: { id: number; startX: number; startY: number } | null = null;
+    const stickerGsap = getGsap().gsap;
+    let sxTo: ReturnType<typeof stickerGsap.quickTo> | null = null;
+    let syTo: ReturnType<typeof stickerGsap.quickTo> | null = null;
+    let srTo: ReturnType<typeof stickerGsap.quickTo> | null = null;
+    const onStickerDown = (e: PointerEvent) => {
+      if (!sticker || phaseRef.current !== 'intro') return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      e.stopPropagation();
+      // Kill any in-flight spring-back, then create fresh quickTo drivers so repeated drags always work!
+      stickerGsap.killTweensOf(sticker);
+      sxTo = stickerGsap.quickTo(sticker, 'x', { duration: 0.16, ease: 'power3.out' });
+      syTo = stickerGsap.quickTo(sticker, 'y', { duration: 0.16, ease: 'power3.out' });
+      srTo = stickerGsap.quickTo(sticker, 'rotate', { duration: 0.22, ease: 'power3.out' });
+      sticker.setPointerCapture(e.pointerId);
+      stickerDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY };
+      sticker.classList.add('is-held');
+      setCursorMode('grabbing');
+      if (!prefersReducedMotion()) {
+        stickerGsap.to(sticker, { scale: 1.07, duration: 0.22, ease: 'power3.out' });
+      }
+    };
+    const onStickerMove = (e: PointerEvent) => {
+      if (!sticker || !stickerDrag || e.pointerId !== stickerDrag.id) return;
+      const dx = e.clientX - stickerDrag.startX;
+      const dy = e.clientY - stickerDrag.startY;
+      const tilt = -5 + Math.max(-14, Math.min(14, dx * 0.06));
+      if (prefersReducedMotion()) {
+        stickerGsap.set(sticker, { x: dx, y: dy, rotate: tilt });
+      } else {
+        sxTo?.(dx);
+        syTo?.(dy);
+        srTo?.(tilt);
+      }
+    };
+    const onStickerUp = (e: PointerEvent) => {
+      if (!sticker || !stickerDrag || e.pointerId !== stickerDrag.id) return;
+      if (sticker.hasPointerCapture(stickerDrag.id)) {
+        sticker.releasePointerCapture(stickerDrag.id);
+      }
+      stickerDrag = null;
+      sticker.classList.remove('is-held');
+      setCursorMode('hand');
+      sxTo = null;
+      syTo = null;
+      srTo = null;
+      stickerGsap.killTweensOf(sticker);
+      if (prefersReducedMotion()) {
+        stickerGsap.set(sticker, { x: 0, y: 0, rotate: -5, scale: 1 });
+      } else {
+        stickerGsap.to(sticker, {
+          x: 0,
+          y: 0,
+          rotate: -5,
+          scale: 1,
+          duration: 0.95,
+          ease: 'elastic.out(0.95, 0.48)',
+        });
+      }
+    };
+    if (sticker) {
+      sticker.addEventListener('pointerdown', onStickerDown);
+      sticker.addEventListener('pointermove', onStickerMove);
+      sticker.addEventListener('pointerup', onStickerUp);
+      sticker.addEventListener('pointercancel', onStickerUp);
+    }
+
     const canHover = canHoverPointer();
     const tilts = folders.map((f) => f.querySelector<HTMLElement>('.cf__tilt'));
     const ac = new AbortController();
@@ -721,6 +768,12 @@ export function ProjectsSection() {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
+        if (sticker) {
+          sticker.removeEventListener('pointerdown', onStickerDown);
+          sticker.removeEventListener('pointermove', onStickerMove);
+          sticker.removeEventListener('pointerup', onStickerUp);
+          sticker.removeEventListener('pointercancel', onStickerUp);
+        }
       };
     }
 
@@ -732,7 +785,7 @@ export function ProjectsSection() {
       // Scroll-scrubbed full-viewport jigsaw puzzle assembly!
       // Locks to 100% right as the sticky stage fills the top of the screen (top -> top)
       // so the user gets a full 95vh pinned window to admire Nupur & explore folders!
-      ScrollTrigger.create({
+      const st = ScrollTrigger.create({
         trigger: track,
         start: 'top 85%',
         end: 'top top',
@@ -740,8 +793,14 @@ export function ProjectsSection() {
         onUpdate: (self) => {
           puzzleProgressRef.current = self.progress;
           puzzleRef.current?.setProgress(self.progress);
-          if (self.progress >= 0.78) setPuzzleReady(true);
+          // Let the puzzle pieces fully lock into place first before revealing text & character!
+          if (self.progress >= 0.99) setPuzzleReady(true);
           else if (phaseRef.current === 'intro') setPuzzleReady(false);
+        },
+        onEnterBack: () => {
+          if (phaseRef.current === 'intro' && puzzleProgressRef.current >= 0.99) {
+            setPuzzleReady(true);
+          }
         },
         onLeave: () => {
           puzzleProgressRef.current = 1;
@@ -749,6 +808,13 @@ export function ProjectsSection() {
           setPuzzleReady(true);
         },
       });
+
+      // Immediately sync state only when already scrolled completely past puzzle assembly
+      if (st.progress >= 0.99 || track.getBoundingClientRect().top <= 0) {
+        puzzleProgressRef.current = 1;
+        puzzleRef.current?.setProgress(1);
+        setPuzzleReady(true);
+      }
 
       const dots = $$('.desk-dot', sec);
       dots.forEach((d, i) =>
@@ -809,6 +875,12 @@ export function ProjectsSection() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      if (sticker) {
+        sticker.removeEventListener('pointerdown', onStickerDown);
+        sticker.removeEventListener('pointermove', onStickerMove);
+        sticker.removeEventListener('pointerup', onStickerUp);
+        sticker.removeEventListener('pointercancel', onStickerUp);
+      }
       ctx.revert();
     };
   }, [animateMix, computeFolderTransform, flashMood, popBubble]);
@@ -863,19 +935,36 @@ export function ProjectsSection() {
           onPointerLeave={() => {
             setCursorVisible(false);
             setCursorMode('arrow');
+            setCursorLabel(null);
           }}
           onPointerMove={(e) => {
             const target = e.target as HTMLElement;
-            if (stageRef.current?.classList.contains('is-dragging')) {
+            if (
+              stageRef.current?.classList.contains('is-dragging') ||
+              nameStickerRef.current?.classList.contains('is-held')
+            ) {
               setCursorMode('grabbing');
+              setCursorLabel(null);
             } else if (target.closest('.mascot, .mascot3d__hit')) {
               setCursorMode('poke');
-            } else if (target.closest('.cf')) {
+              setCursorLabel(null);
+            } else if (
+              phaseRef.current === 'browse' &&
+              !isSpinning &&
+              target.closest('.cf.is-active')
+            ) {
+              setCursorMode('pointer');
+              const cur = ITEMS[activeRef.current];
+              setCursorLabel(cur?.liveUrl?.startsWith('http') ? 'visit live ↗' : 'check it ↗');
+            } else if (target.closest('.cf, .desk-name-sticker')) {
               setCursorMode('hand');
+              setCursorLabel(null);
             } else if (target.closest('button, a')) {
               setCursorMode('pointer');
+              setCursorLabel(null);
             } else {
               setCursorMode('arrow');
+              setCursorLabel(null);
             }
           }}
           onKeyDown={(e) => {
@@ -917,7 +1006,15 @@ export function ProjectsSection() {
           {/* Intro Headline */}
           <div className="desk-intro-copy" aria-hidden={phase === 'browse'}>
             <p>
-              what&rsquo;s <span className="desk-name-sticker">NUPUR</span> cooking
+              what&rsquo;s{' '}
+              <span
+                ref={nameStickerRef}
+                className="desk-name-sticker"
+                role="presentation"
+              >
+                NUPUR
+              </span>{' '}
+              cooking
               <br />
               in her head these days?
             </p>
@@ -940,8 +1037,20 @@ export function ProjectsSection() {
             />
 
             <div className="poke-hint" aria-hidden={phase === 'browse'}>
-              <svg viewBox="0 0 60 32" fill="none">
-                <path d="M56 8 C34 8, 22 18, 6 24" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+              <svg viewBox="0 0 92 46" fill="none">
+                <path
+                  d="M84 13 C58 5, 32 14, 12 31"
+                  stroke="#fde047"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M27 32 L10 33 L16 17"
+                  stroke="#fde047"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
               <span>poke head?</span>
             </div>
@@ -982,20 +1091,15 @@ export function ProjectsSection() {
               </span>
             </div>
           </div>
-
-          {/* Vertical "break it again ↻" replay pill */}
-          <button
-            type="button"
-            className="pz-replay"
-            onClick={replayPuzzle}
-            title="Break & reassemble puzzle background"
-          >
-            <span>break it again ↻</span>
-          </button>
         </div>
       </div>
 
-      <DeskCursor scopeRef={stageRef} mode={cursorMode} visible={cursorVisible && !openProjectData} />
+      <DeskCursor
+        scopeRef={stageRef}
+        mode={cursorMode}
+        visible={cursorVisible && !openProjectData}
+        label={cursorLabel}
+      />
 
       <CaseStudySheet
         project={openProjectData}

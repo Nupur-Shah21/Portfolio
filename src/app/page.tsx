@@ -4,6 +4,7 @@ import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { GallerySection } from '@/components/sections/GallerySection';
 import { ProcessSection } from '@/components/sections/ProcessSection';
 import { ContactSection } from '@/components/sections/ContactSection';
+import { WalkingPenguin } from '@/components/ui/WalkingPenguin';
 
 export default function HomePage() {
   return (
@@ -14,6 +15,7 @@ export default function HomePage() {
       <GallerySection />
       <ProcessSection />
       <ContactSection />
+      <WalkingPenguin />
     </>
   );
 }
